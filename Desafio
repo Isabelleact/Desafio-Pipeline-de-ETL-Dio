@@ -1,0 +1,61 @@
+import pandas as pd
+import json
+import openai
+
+# Configuração da API OpenAI
+openai.api_key = "CHAVE"  
+
+# 1. Criar o arquivo CSV inicial com IDs
+df_ids = pd.DataFrame({"UserID": [1, 2, 3, 4, 5]})
+df_ids.to_csv("SDW2023.csv", index=False)
+
+# 2. Ler IDs do CSV
+df = pd.read_csv("SDW2023.csv")
+user_ids = df["UserID"].tolist()
+
+# 3. Simulação da "requisição GET" (dados fictícios)
+fake_users = {
+    1: {"id": 1, "name": "Naruto", "news": []},
+    2: {"id": 2, "name": "Hinata", "news": []},
+    3: {"id": 3, "name": "Sasuke", "news": []},
+    4: {"id": 4, "name": "Sakura", "news": []},
+    5: {"id": 5, "name": "Kakashi", "news": []},
+}
+
+def get_user_data(user_id):
+    return fake_users.get(user_id)
+
+# 4. Gerar mensagem personalizada
+def generate_message(user):
+    prompt = f"""
+    Crie uma mensagem de marketing personalizada para o cliente {user['name']}.
+    A mensagem deve enfatizar a importância dos investimentos e ser amigável e motivadora.
+    """
+    completion = openai.ChatCompletion.create(
+        model="gpt-4",
+        messages=[
+            {"role": "system", "content": "Você é um especialista em marketing financeiro."},
+            {"role": "user", "content": prompt}
+        ]
+    )
+    return completion.choices[0].message["content"]
+
+# 5. Pipeline principal
+results = []
+for user_id in user_ids:
+    user = get_user_data(user_id)
+    if user:
+        message = generate_message(user)
+        user["news"].append(message)
+        results.append(user)
+        print(f"Mensagem criada para {user['name']}: {message}")
+
+# 6. Salvar resultados em JSON
+with open("users_with_news.json", "w", encoding="utf-8") as f:
+    json.dump(results, f, ensure_ascii=False, indent=4)
+
+# 7. Salvar resultados em CSV
+df_results = pd.DataFrame(results)
+df_results.to_csv("users_with_news.csv", index=False, encoding="utf-8")
+
+print("\n--- Processo concluído ---")
